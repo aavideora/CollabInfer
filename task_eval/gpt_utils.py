@@ -11,7 +11,7 @@ from global_methods import run_chatgpt
 from task_eval.rag_utils import get_embeddings
 import tiktoken
 import numpy as np
-
+import ast
 MAX_LENGTH={'gpt-4-turbo': 128000,
             'gpt-4': 4096,
             'gpt-3.5-turbo-16k': 16000,
@@ -52,17 +52,19 @@ CONV_START_PROMPT = "Below is a conversation between two people: {} and {}. The 
 
 
 def process_ouput(text):
-
-    single_quote_count = text.count("'")
-    double_quote_count = text.count('"')
-    if single_quote_count > double_quote_count:
-        text = text.replace('"', "")
-        text = text.replace("'", '"')
-        # print(text)
-        return json.loads(text)
-    else:
-        return json.loads(text)
-
+    try:
+        data = ast.literal_eval(text)
+        return json.loads(json.dumps(data))
+    except:
+        single_quote_count = text.count("'")
+        double_quote_count = text.count('"')
+        if single_quote_count > double_quote_count:
+            text = text.replace('"', "")
+            text = text.replace("'", '"')
+            # print(text)
+            return json.loads(text)
+        else:
+            return json.loads(text)
 
 def prepare_for_rag(args, data):
 
@@ -300,7 +302,7 @@ def get_gpt_answers(in_data, out_data, prediction_key, args):
             query = query_conv + '\n' + question_prompt
             
             trials = 0
-            while trials < 3:
+            while trials < 300000:
                 try:
                     trials += 1
                     print("Trial %s/3" % trials)
@@ -316,7 +318,7 @@ def get_gpt_answers(in_data, out_data, prediction_key, args):
 
                 except Exception as e:
                     print('Error at trial %s/3' % trials, e)
-                    raise ValueError
+                    # raise ValueError
             
             for k, idx in enumerate(include_idxs):
                 try:
