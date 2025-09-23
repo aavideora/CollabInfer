@@ -9,7 +9,7 @@ from transformers import AutoTokenizer
 import transformers
 import torch
 import huggingface_hub
-
+from transformers import AutoModelForCausalLM, HqqConfig
 from transformers import (
     AutoTokenizer,
     AutoModelForCausalLM,
@@ -24,6 +24,7 @@ MAX_LENGTH={'llama2': 4096,
             'llama2-chat': 4096,
             'llama2-chat-70b': 4096,
             'llama3-chat-70b': 4096,
+            'Llama-3.1-8B-Instruct': 4096,
             'gpt-3.5-turbo-16k': 16000,
             'gpt-3.5-turbo': 4096,
             'gemma-7b-it': 8000,
@@ -315,6 +316,8 @@ def init_hf_model(args):
 
     elif args.model == 'llama2-chat-70b':
         model_name = "meta-llama/Llama-2-70b-chat-hf"
+    elif args.model == 'Llama-3.1-8B-Instruct':
+        model_name = "meta-llama/Llama-3.1-8B-Instruct"
 
     elif args.model == 'llama3-chat-70b':
         model_name = "meta-llama/Meta-Llama-3-70B-Instruct"
@@ -349,37 +352,19 @@ def init_hf_model(args):
         tokenizer = AutoTokenizer.from_pretrained(model_name, token=hf_token)
         tokenizer.pad_token_id = tokenizer.eos_token_id    # for open-ended generation
 
-        if 'gemma' in args.model:
-            bnb_config = BitsAndBytesConfig(load_in_4bit=True,
-                                            bnb_4bit_compute_dtype=torch.float16)
-        else:
-            bnb_config = BitsAndBytesConfig(
-                load_in_4bit=True,
-                bnb_4bit_quant_type="nf4",
-                bnb_4bit_compute_dtype=torch.float16,
-                bnb_4bit_use_double_quant=True,
-            )
+        quant_config = HqqConfig(nbits=4, group_size=64)
+        # bnb_config = BitsAndBytesConfig(
+        #     load_in_4bit=True,
+        #     bnb_4bit_quant_type="nf4",
+        #     bnb_4bit_compute_dtype=torch.float16,
+        #     bnb_4bit_use_double_quant=True,
+        # )
 
-        if 'mistralai' in model_name:
-            if 'v0.1' in model_name:
-                model = AutoModelForCausalLM.from_pretrained(model_name, 
-                                                            torch_dtype=torch.float16, 
-                                                            attn_implementation="flash_attention_2",
-                                                            quantization_config=bnb_config,
-                                                            device_map="auto",
-                                                            trust_remote_code=True,)
-            else:
-                model = AutoModelForCausalLM.from_pretrained(model_name,
-                                                            quantization_config=bnb_config,
-                                                            device_map="auto",
-                                                            trust_remote_code=True)
-        
-        else:
-            model = AutoModelForCausalLM.from_pretrained(model_name, 
-                                            torch_dtype=torch.float16,
-                                            quantization_config=bnb_config,
-                                            device_map="auto",
-                                            trust_remote_code=True,)
+        model = AutoModelForCausalLM.from_pretrained(model_name, 
+                                        torch_dtype=torch.float16,
+                                        quantization_config=quant_config,
+                                        device_map="cuda",
+                                        trust_remote_code=True,)
 
         pipeline = transformers.pipeline(
             "text-generation",
