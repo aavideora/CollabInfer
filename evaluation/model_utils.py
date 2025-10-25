@@ -122,7 +122,7 @@ def generate_completions(
         batch_outputs = model.generate(
             input_ids=batch_input_ids,
             attention_mask=attention_mask,
-            stopping_criteria=StoppingCriteriaList([stop_criteria]),
+            # stopping_criteria=StoppingCriteriaList([stop_criteria]),
             # stopping_criteria=[KeyWordsCriteria(stop_id_sequences)] if stop_id_sequences else None,
             # stopping_criteria=[KeyWordsCriteriaTrunc(stop_id_sequences, batch_input_ids.size(1))] if stop_id_sequences else None,
             **generation_kwargs
@@ -226,17 +226,22 @@ def load_hf_lm_and_tokenizer(
     else:
         # return "", tokenizer
         # defaul load in float16
+        print("loding model")
+        from transformers import HqqConfig
+        n_bits = 4
+        quant_config = HqqConfig(nbits=n_bits, group_size=64,compute_dtype=torch.float16)
+        print(f"{n_bits}bit")
         model = AutoModelForCausalLM.from_pretrained(
             model_name_or_path,
             torch_dtype=torch.float16,
-            device_map=device_map,
+            device_map="cuda",
             trust_remote_code=True,
-            use_safetensors=use_safetensors,
+            quantization_config = quant_config
         )
-        if torch.cuda.is_available():
-            model = model.cuda()
-        if load_in_half:
-            model = model.half()
+        # if torch.cuda.is_available():
+        #     model = model.cuda()
+        # if load_in_half:
+        #     model = model.half()
     model.eval()
     return model, tokenizer
 

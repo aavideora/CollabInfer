@@ -281,6 +281,14 @@ def main(llm, tokenizer, data_name, args):
             )  # sort outputs by request_id
             outputs = [output.outputs[0].text for output in outputs]
         else:
+            # outputs = generate_completions(
+            #     model=llm,
+            #     tokenizer=tokenizer,
+            #     prompts=prompts,
+            #     max_new_tokens=args.max_tokens_per_call,
+            #     batch_size=16,
+            #     stop_id_sequences=stop_words,
+            # )
             outputs = generate_completions(
                 model=llm,
                 tokenizer=tokenizer,
@@ -288,8 +296,10 @@ def main(llm, tokenizer, data_name, args):
                 max_new_tokens=args.max_tokens_per_call,
                 batch_size=16,
                 stop_id_sequences=stop_words,
+                do_sample=True,
+                temperature=args.temperature,
+                top_p=args.top_p,
             )
-
         assert len(outputs) == len(current_prompts)
 
         # process all outputs

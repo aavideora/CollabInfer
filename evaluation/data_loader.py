@@ -11,11 +11,13 @@ def load_data(data_name, split, data_dir="./data"):
     else:
         if data_name == "math":
             dataset = load_dataset(
-                "competition_math",
+                "HuggingFaceH4/MATH-500",
                 split=split,
-                name="main",
-                cache_dir=f"{data_dir}/temp",
-            )
+                name="default",
+                cache_dir=f"{data_dir}/temp"            )
+
+            # 只取前 50 个样本
+            # dataset = dataset.select(range(50))
         elif data_name == "gsm8k":
             dataset = load_dataset(data_name, split=split)
         elif data_name == "svamp":
